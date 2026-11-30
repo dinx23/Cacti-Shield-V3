@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "updated": "2026-11-30",
+  "note": "Edit this file when a CVE or fixed release is published, then re-run the audit.",
+  "advisories": [
+    {
+      "id": "4HTTP2SHELL",
+      "aliases": ["4HTTP2ROOT"],
+      "product": "cacti",
+      "title": "Unauthenticated command execution via guest-writable profile setting (stored second-order SQL injection reaching the poller). Requires guest access to be enabled.",
+      "affected": ["<=1.2.31"],
+      "fixed": null,
+      "cve": null,
+      "requires": "guest_access",
+      "status": "Public PoC since 2026-11-26. No CVE or official fixed release as of 2026-11-30. Reported exploitation. Versions older than 1.2.31 are untested, so they are treated as affected.",
+      "references": [
+        "https://aviatrix.ai/threat-research-center/unpatched-cacti-zero-day-public-poc-remote-code-execution-2026/",
+        "https://www.it-connect.tech/cacti-4http2shell-zero-day-lets-attackers-run-commands-without-authentication/"
+      ]
+    },
+    {
+      "id": "CVE-2026-39938",
+      "aliases": [],
+      "product": "cacti",
+      "title": "Unauthenticated local file inclusion leading to remote code execution (CVSS 9.8).",
+      "affected": ["<=1.2.30"],
+      "fixed": "1.2.31",
+      "cve": "CVE-2026-39938",
+      "requires": null,
+      "status": "Fixed in 1.2.31.",
+      "references": [
+        "https://www.ionix.io/threat-center/cve-2026-39938/",
+        "https://soc.cyber.wa.gov.au/advisories/20260629006-Cacti-Unauthenticated-LFI-vulnerability/"
+      ]
+    }
+  ]
+}

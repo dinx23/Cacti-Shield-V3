@@ -45,13 +45,13 @@ flowchart TD
 | Exposure | `audit --url` | Checks reachability, guest access, version signals, advisories, and headers |
 | Database | `audit --db-url` | Finds active guest access, poisoned numeric settings, and suspicious path/poller values |
 | Integrity | `baseline create/check` | Creates an HMAC-signed, hash-only snapshot of sensitive settings |
-| Detection | `scan-logs` | Applies six rules, including profile-write  realtime-poller correlation |
+| Detection | `scan-logs` | Applies six rules, including profile-write → realtime-poller correlation |
 | Prevention | `render-nginx` and ModSecurity | Generates allow-listing, validation, rate-limiting, TLS, and header controls |
 | Containment | systemd and nftables examples | Restricts PHP-FPM and outbound access |
 | Host monitoring | Falco, auditd, and Sigma examples | Detects shell spawning, suspicious writes, and related behavior |
 | Response | Incident-response runbook | Provides containment, investigation, and recovery guidance |
 
-## Safe demo - no Cacti server required
+## Safe demo — no Cacti server required
 
 ```powershell
 python -m cacti_shield scan-logs examples\sample_access.log
@@ -167,4 +167,3 @@ not affiliated with or endorsed by the Cacti project.
 ## License
 
 Released under the [MIT License](LICENSE).
-

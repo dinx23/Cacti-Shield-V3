@@ -1,0 +1,96 @@
+title: Cacti Profile Write Followed By Realtime Poller Request
+id: 6b1f1f3e-3a0e-4c2a-9a52-0c0a7c6f4a01
+status: experimental
+description: >
+  Detects the shape of the 4HTTP2SHELL attack chain in web logs: a settings write to a Cacti profile
+  endpoint and a realtime-poller request from the same client in a short window. Correlation needs
+  a SIEM that supports Sigma correlation rules; the two base rules below are also useful alone.
+references:
+  - https://aviatrix.ai/threat-research-center/unpatched-cacti-zero-day-public-poc-remote-code-execution-2026/
+author: Cacti Shield
+date: 2026-11-30
+tags:
+  - attack.initial-access
+  - attack.t1190
+  - attack.execution
+  - attack.t1059
+logsource:
+  category: webserver
+detection:
+  profile_write:
+    cs-method: POST
+    cs-uri-stem|contains:
+      - auth_profile.php
+      - graph_settings.php
+  condition: profile_write
+falsepositives:
+  - Legitimate users saving their own display preferences (expect a session cookie and an internal source IP).
+level: low
+---
+title: Cacti Realtime Poller Endpoint Requested
+id: 6b1f1f3e-3a0e-4c2a-9a52-0c0a7c6f4a02
+status: experimental
+description: Request to a Cacti realtime endpoint, used as the second step of the correlation.
+author: Cacti Shield
+date: 2026-11-30
+logsource:
+  category: webserver
+detection:
+  realtime:
+    cs-uri-stem|contains:
+      - graph_realtime.php
+      - poller_realtime.php
+  condition: realtime
+falsepositives:
+  - Operators opening realtime graphs.
+level: informational
+---
+title: Cacti Correlation - Profile Write Then Realtime Request
+id: 6b1f1f3e-3a0e-4c2a-9a52-0c0a7c6f4a03
+status: experimental
+description: Same client IP performs a profile write and then a realtime request within two minutes.
+author: Cacti Shield
+date: 2026-11-30
+correlation:
+  type: temporal_ordered
+  rules:
+    - 6b1f1f3e-3a0e-4c2a-9a52-0c0a7c6f4a01
+    - 6b1f1f3e-3a0e-4c2a-9a52-0c0a7c6f4a02
+  group-by:
+    - c-ip
+  timespan: 2m
+level: critical
+---
+title: Cacti Web Tier Spawns Shell
+id: 6b1f1f3e-3a0e-4c2a-9a52-0c0a7c6f4a04
+status: experimental
+description: Shell or network client started by the PHP/web process on a Cacti host.
+author: Cacti Shield
+date: 2026-11-30
+tags:
+  - attack.execution
+  - attack.t1059.004
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  parent:
+    ParentImage|endswith:
+      - /php
+      - /php-fpm
+      - /apache2
+      - /httpd
+      - /nginx
+  child:
+    Image|endswith:
+      - /sh
+      - /bash
+      - /dash
+      - /nc
+      - /ncat
+      - /curl
+      - /wget
+  condition: parent and child
+falsepositives:
+  - Script-based Cacti data queries that run through a shell. Allow-list known command lines.
+level: high

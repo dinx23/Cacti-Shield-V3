@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cacti-shield"
+version = "0.1.0"
+description = "Defensive toolkit for Cacti servers: exposure audit, tamper-evident baselines, log detection and hardened proxy/runtime configs."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+mysql = ["pymysql>=1.1"]
+
+[project.scripts]
+cacti-shield = "cacti_shield.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["cacti_shield*"]
+
+[tool.setuptools.package-data]
+cacti_shield = ["data/*"]

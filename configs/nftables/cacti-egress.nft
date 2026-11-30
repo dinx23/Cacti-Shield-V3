@@ -1,0 +1,31 @@
+#!/usr/sbin/nft -f
+# Cacti Shield - egress control for the web/PHP user, so a compromised Cacti cannot phone home or
+# pivot freely. Load with: nft -f cacti-egress.nft   (check first with: nft -c -f cacti-egress.nft)
+#
+# If the poller runs as the same user as PHP, allow its traffic via monitored_nets below. IPv6 from the
+# web user is dropped unless you add rules for it.
+
+define web_user = "www-data"
+define monitored_nets = { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 }
+
+table inet cacti_shield {
+    chain output {
+        type filter hook output priority 0; policy accept;
+
+        meta skuid != $web_user accept
+        oif "lo" accept
+        ct state established,related accept
+
+        # Polling targets: SNMP and ICMP to the networks you monitor.
+        ip daddr $monitored_nets udp dport 161 accept
+        ip daddr $monitored_nets icmp type echo-request accept
+
+        # Name resolution and time.
+        udp dport { 53, 123 } accept
+        tcp dport 53 accept
+
+        # Everything else from the web user is dropped and logged.
+        log prefix "cacti-shield-egress-drop: " level warn
+        drop
+    }
+}

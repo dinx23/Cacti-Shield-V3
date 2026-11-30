@@ -1,0 +1,55 @@
+# Cacti Shield - Falco rules (requires the default Falco macros: spawned_process, open_write).
+# Tune the lists below to your distro, then load with: falco -r /etc/falco/rules.d/cacti_rules.yaml
+
+- list: cacti_service_procs
+  items: [php, php-fpm, php-fpm7.4, php-fpm8.1, php-fpm8.2, php-fpm8.3, apache2, httpd, nginx]
+
+- list: cacti_suspicious_children
+  items: [sh, bash, dash, zsh, nc, ncat, socat, curl, wget, python, python3, perl]
+
+# Cacti's poller legitimately runs some script-based data queries through a shell. Add the exact
+# command lines you see during a quiet week here so only the unexpected ones alert.
+- macro: cacti_expected_children
+  condition: (proc.cmdline = "__replace_with_known_good_cmdline__")
+
+- macro: cacti_webroot
+  condition: (fd.name startswith /var/www/html/cacti or fd.name startswith /usr/share/cacti)
+
+- rule: Cacti service spawns shell or network tool
+  desc: >
+    The web/PHP tier or poller started an interpreter or network client. After a settings-poisoning
+    exploit like 4HTTP2SHELL this is the moment injected values become commands.
+  condition: >
+    spawned_process and proc.pname in (cacti_service_procs)
+    and proc.name in (cacti_suspicious_children)
+    and not cacti_expected_children
+  output: >
+    Cacti service spawned suspicious child (user=%user.name parent=%proc.pname
+    child=%proc.name cmdline=%proc.cmdline container=%container.id)
+  priority: WARNING
+  tags: [cacti, execution, T1059]
+
+- rule: Cacti service writes a PHP file into the web root
+  desc: >
+    Cacti's web tier should not create .php files. A previous Cacti RCE (CVE-2025-24367) worked by
+    dropping scripts into the web root, so this doubles as a web-shell detector.
+  condition: >
+    open_write and proc.name in (cacti_service_procs)
+    and cacti_webroot and fd.name endswith .php
+  output: >
+    PHP file written in Cacti web root (file=%fd.name user=%user.name proc=%proc.name cmdline=%proc.cmdline)
+  priority: CRITICAL
+  tags: [cacti, persistence, T1505.003]
+
+- rule: Cacti service makes unexpected outbound connection
+  desc: >
+    A reverse shell or payload download from the Cacti host. Adjust the allowed ports/networks.
+  condition: >
+    evt.type = connect and evt.dir = < and fd.typechar = 4
+    and proc.name in (cacti_service_procs, sh, bash, dash, curl, wget)
+    and not fd.snet in (rfc_1918_addresses)
+    and not fd.sport in (53, 123)
+  output: >
+    Cacti host outbound connection (proc=%proc.name cmdline=%proc.cmdline dest=%fd.name user=%user.name)
+  priority: WARNING
+  tags: [cacti, command_and_control, T1071]

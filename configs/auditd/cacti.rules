@@ -1,0 +1,17 @@
+## Cacti Shield - auditd rules. Install to /etc/audit/rules.d/cacti.rules, then: augenrules --load
+## Replace uid=33 (www-data on Debian/Ubuntu) with your web/php-fpm user: `id -u apache` on RHEL.
+
+# Commands executed by the web/PHP user (poller script queries will appear; tune after a quiet week).
+-a always,exit -F arch=b64 -S execve -F uid=33 -F key=cacti_exec
+-a always,exit -F arch=b32 -S execve -F uid=33 -F key=cacti_exec
+
+# Writes or attribute changes in the Cacti web root (web-shell drops, tampered scripts).
+-w /var/www/html/cacti -p wa -k cacti_webroot
+
+# Cacti configuration: database credentials and paths.
+-w /var/www/html/cacti/include/config.php -p wa -k cacti_config
+
+# Cron entries that run the poller (attackers persist here).
+-w /etc/cron.d -p wa -k cacti_cron
+
+# Search later with:  ausearch -k cacti_exec --start today -i
